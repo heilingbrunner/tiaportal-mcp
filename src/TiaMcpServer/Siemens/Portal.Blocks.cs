@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.Hmi;
@@ -85,7 +85,9 @@ namespace TiaMcpServer.Siemens
             if (block.Parent is PlcBlockGroup parentGroup)
             {
                 var groupPath = GetPlcBlockGroupPath(parentGroup, includeSystemRoot: false);
-                return string.IsNullOrEmpty(groupPath) ? block.Name : $"{groupPath}/{block.Name}";
+                var unitPrefix = UnitPrefixOf<PlcBlockGroup>(parentGroup, g => g.Parent as PlcBlockGroup, g => g is PlcBlockSystemGroup);
+
+                return JoinPath(unitPrefix, groupPath, block.Name);
             }
 
             return block.Name;
@@ -268,11 +270,17 @@ namespace TiaMcpServer.Siemens
                 return null;
             }
 
-            var plcSoftware = (GetSoftwareContainer(softwarePath)?.Software as PlcSoftware);
+            if (GetSoftwareContainer(softwarePath)?.Software is not PlcSoftware plcSoftware)
+            {
+                return null;
+            }
 
-            return plcSoftware?.BlockGroup == null
+            // A path may start with 'Software units/<unit>', which switches to that unit's blocks.
+            var (root, rest) = ResolveBlockRoot(plcSoftware, groupPath);
+
+            return root == null
                 ? null
-                : WalkGroups<PlcBlockGroup>(plcSoftware.BlockGroup, groupPath, BlockSubgroups, g => g.Name);
+                : WalkGroups<PlcBlockGroup>(root, rest, BlockSubgroups, g => g.Name);
         }
 
         /// <param name="includeSystemRoot">
