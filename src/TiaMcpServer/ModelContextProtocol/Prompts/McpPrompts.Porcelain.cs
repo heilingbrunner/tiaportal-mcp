@@ -317,6 +317,73 @@ Use the TiaPushHardware tool with these parameters:
 - importOption: {importOption}";
         }
 
+        [McpServerPrompt(Name = "TiaStatus"), Description("Show whether TIA Portal is connected and which project is open")]
+        public static string TiaStatus()
+        {
+            return @"Show the state of the TIA Portal MCP server, like 'tia status': whether it is connected, which project or session is open and whether write mode is on. This is GetState under a shorter name.
+
+Use the TiaStatus tool (it takes no parameters).";
+        }
+
+        [McpServerPrompt(Name = "TiaDisconnect"), Description("Disconnect from the attached TIA Portal instance")]
+        public static string TiaDisconnect()
+        {
+            return @"Disconnect from TIA Portal, like 'tia disconnect'. This is Disconnect under a shorter name. The project stays open in TIA Portal; use CloseProject to close it.
+
+Use the TiaDisconnect tool (it takes no parameters).";
+        }
+
+        [McpServerPrompt(Name = "TiaSave"), Description("Save the open project or session")]
+        public static string TiaSave()
+        {
+            return @"Save the open TIA Portal local project or session, like 'tia save'. This is SaveProject under a shorter name.
+
+Use the TiaSave tool (it takes no parameters).";
+        }
+
+        [McpServerPrompt(Name = "TiaCompile"), Description("Compile the whole PLC software or one block and list the compiler messages")]
+        public static string TiaCompile(string softwarePath, string blockPath = "", string password = "")
+        {
+            return $@"Compile the PLC software, or just one block when blockPath is given, like 'tia compile [block]'. This is CompilePlcSoftware or CompileCodeBlock under a shorter name. Show the report to the user unchanged.
+
+Common parameter values:
+- softwarePath: e.g. 'PLC_1' for hardware PLC
+- blockPath: optional, e.g. '0_OBs/Main_1'; leave empty to compile the whole PLC software
+- password: the password to access administration, default: no password
+
+Use the TiaCompile tool with these parameters:
+- softwarePath: {softwarePath}{OptionalParameter("blockPath", blockPath)}{OptionalParameter("password", password)}";
+        }
+
+        [McpServerPrompt(Name = "TiaTree"), Description("Show the tree of a PLC software: blocks, types, tags, tables, sources, units")]
+        public static string TiaTree(string softwarePath, string sections = "")
+        {
+            return $@"Show the structure of the PLC software, like 'tia tree [sections]'. This is GetSoftwareTree under a shorter name.
+
+Common parameter values:
+- softwarePath: e.g. 'PLC_1' for hardware PLC
+- sections: optional comma separated subset of 'blocks,types,tags,watch,sources,units'; leave empty for all
+
+Use the TiaTree tool with these parameters:
+- softwarePath: {softwarePath}{OptionalParameter("sections", sections)}";
+        }
+
+        [McpServerPrompt(Name = "TiaFind"), Description("Search block and type source text with a regular expression")]
+        public static string TiaFind(string softwarePath, string pattern, string nameFilter = "", string maxResults = "200")
+        {
+            return $@"Search the source text of program blocks and PLC data types with a regular expression, like 'tia find <text>'. This is FindInCode under a shorter name. Narrow a large PLC with nameFilter.
+
+Common parameter values:
+- softwarePath: e.g. 'PLC_1' for hardware PLC
+- pattern: regular expression matched against each line, case-insensitive; plain text works too
+- nameFilter: optional regular expression on object names; empty searches all objects
+- maxResults: stop after this many matching lines (default 200)
+
+Use the TiaFind tool with these parameters:
+- softwarePath: {softwarePath}
+- pattern: {pattern}{OptionalParameter("nameFilter", nameFilter)}{OptionalParameter("maxResults", maxResults)}";
+        }
+
         #endregion
     }
 }

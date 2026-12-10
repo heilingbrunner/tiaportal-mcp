@@ -35,6 +35,12 @@ namespace TiaMcpServer.ModelContextProtocol
         //   tia push preview          ImportPlcProgramChanges with dryRun=true
         //   tia pull hardware         ExportHardware (the device of the PLC as an .aml file)
         //   tia push hardware         ImportHardware with dryRun=false (only with '--allow-write')
+        //   tia status                GetState
+        //   tia disconnect            Disconnect
+        //   tia save                  SaveProject
+        //   tia compile [block]       CompilePlcSoftware, or CompileCodeBlock when a block path is given
+        //   tia tree [sections]       GetSoftwareTree
+        //   tia find <text>           FindInCode
         //
         // 'pull' brings TIA Portal into the export folder, 'push' brings the changed files of that
         // folder into TIA Portal. The pull tools write the same tree as ExportPlcProgram, in the
@@ -416,6 +422,59 @@ namespace TiaMcpServer.ModelContextProtocol
             CancellationToken cancellationToken = default)
         {
             return ImportHardwareAsync(server, nameof(TiaPushHardware), softwarePath, exportPath, importOption, dryRun: false, cancellationToken);
+        }
+
+        [McpServerTool(Name = "TiaStatus", Title = "Tia status", ReadOnly = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia status': show whether this server is connected to TIA Portal, which project or session is open, and whether write mode (--allow-write) is on. It is 'GetState' under a shorter name; call it before 'tia pull' or 'tia push' when unsure whether 'tia connect' ran")]
+        public static ResponseState TiaStatus()
+        {
+            return GetState();
+        }
+
+        [McpServerTool(Name = "TiaDisconnect", Title = "Tia disconnect", Destructive = false, Idempotent = true, OpenWorld = false),
+         Description("Use this when the user says 'tia disconnect': drop the connection to TIA Portal, the counterpart of 'tia connect'. It is 'Disconnect' under a shorter name. The project stays open in TIA Portal; use 'CloseProject' to close it")]
+        public static ResponseDisconnect TiaDisconnect()
+        {
+            return Disconnect();
+        }
+
+        [McpServerTool(Name = "TiaSave", Title = "Tia save", Destructive = true, Idempotent = true, OpenWorld = false),
+         Description("Use this when the user says 'tia save': save the open local project or session in TIA Portal. It is 'SaveProject' under a shorter name")]
+        public static ResponseSaveProject TiaSave()
+        {
+            return SaveProject();
+        }
+
+        [McpServerTool(Name = "TiaCompile", Title = "Tia compile", Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia compile [block]': compile the whole PLC software, or just one block when 'blockPath' is given, and report every compiler message with the object it belongs to. It is 'CompilePlcSoftware' or 'CompileCodeBlock' under a shorter name; show the 'Report' to the user unchanged")]
+        public static ResponseCompile TiaCompile(
+            [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
+            [Description("blockPath: optional path of one block, e.g. '0_OBs/Main_1'; empty compiles the whole PLC software")] string blockPath = "",
+            [Description("password: the password to access administration, default: no password")] string password = "")
+        {
+            return string.IsNullOrWhiteSpace(blockPath)
+                ? CompilePlcSoftware(softwarePath, password)
+                : CompileCodeBlock(softwarePath, blockPath, password);
+        }
+
+        [McpServerTool(Name = "TiaTree", Title = "Tia tree", ReadOnly = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia tree [sections]': show the structure of the PLC software (blocks, types, tags, watch and force tables, sources, software units). It is 'GetSoftwareTree' under a shorter name")]
+        public static ResponseSoftwareTree TiaTree(
+            [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
+            [Description("sections: optional comma separated subset of 'blocks,types,tags,watch,sources,units'; defaults to 'all'")] string sections = "all")
+        {
+            return GetSoftwareTree(softwarePath, sections);
+        }
+
+        [McpServerTool(Name = "TiaFind", Title = "Tia find", ReadOnly = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia find <text>': search the source text of blocks and PLC data types with a regular expression, like 'git grep'. It is 'FindInCode' under a shorter name; narrow a large PLC with 'nameFilter'")]
+        public static ResponseCodeSearch TiaFind(
+            [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
+            [Description("pattern: regular expression matched against each line, case-insensitive. Plain text works too")] string pattern,
+            [Description("nameFilter: optional regular expression on object names; empty searches all objects")] string nameFilter = "",
+            [Description("maxResults: stop after this many matching lines (default 200)")] int maxResults = 200)
+        {
+            return FindInCode(softwarePath, pattern, nameFilter, maxResults);
         }
 
         #endregion

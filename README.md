@@ -120,7 +120,7 @@ Read-only tools (71) are always available.
 | Multiuser                     | `GetMarkedObjects`, `CheckIsUpToDate`                                                                                                                                                                                                            |
 | Understand and read (comfort) | `GetPlcSummary`, `ResolveObjectPath`, `WhereUsed`, `FindInCode`, `GetBlockInterface`, `PreviewImport`, `OpenTiaProject`                                                                                                                          |
 | Whole PLC program             | `ExportPlcProgram` (format per object type from `tia.json`, see below), `GetExportFormats`                                                                                                                                                       |
-| Git-like connect and pull     | `TiaInit`, `TiaConnect`, `TiaPull`, `TiaPullBlocks`, `TiaPullTypes`, `TiaPullTagTables`, `TiaPullBlock`, `TiaPullType`, `TiaPullTagTable`, `TiaPullWatchTables`, `TiaPullWatchTable`, `TiaPullForceTable`, `TiaPullSoftwareUnits`, `TiaPullSoftwareUnit` (see "`tia` porcelain commands" below) |
+| Git-like connect and pull     | `TiaInit`, `TiaConnect`, `TiaPull`, `TiaPullBlocks`, `TiaPullTypes`, `TiaPullTagTables`, `TiaPullBlock`, `TiaPullType`, `TiaPullTagTable`, `TiaPullWatchTables`, `TiaPullWatchTable`, `TiaPullForceTable`, `TiaPullSoftwareUnits`, `TiaPullSoftwareUnit`, `TiaStatus`, `TiaDisconnect`, `TiaSave`, `TiaCompile`, `TiaTree`, `TiaFind` (see "`tia` porcelain commands" below) |
 
 Write tools (40) require `--allow-write`.
 
@@ -349,6 +349,12 @@ Type the command in the chat, e.g. `tia pull blocks ".+HMI"`, or pick the tool o
 | `tia push preview`           | `TiaPushPreview`     | `ImportPlcProgramChanges` with `dryRun=true`                                |
 | `tia pull hardware`          | `TiaPullHardware`    | `ExportHardware` (device of the PLC as `Hardware/<device>.aml`)             |
 | `tia push hardware`          | `TiaPushHardware`    | `ImportHardware` with `dryRun=false` (`--allow-write`, confirmation dialog) |
+| `tia status`                 | `TiaStatus`          | `GetState`, connection, open project and write mode                         |
+| `tia disconnect`             | `TiaDisconnect`      | `Disconnect`, the project stays open                                        |
+| `tia save`                   | `TiaSave`            | `SaveProject`                                                               |
+| `tia compile [block]`        | `TiaCompile`         | `CompilePlcSoftware`, or `CompileCodeBlock` when a block path is given      |
+| `tia tree [sections]`        | `TiaTree`            | `GetSoftwareTree`                                                           |
+| `tia find <text>`            | `TiaFind`            | `FindInCode`, a regular expression on the source text                       |
 
 - `TiaInit` sets up [`tia.json`](#tiajson-the-export-formats-of-tia-portal): it opens a dialog in which you check or
   enter the `args` (`project-path`, `software-path`, `export-path`, `keep-structure`, `with-ui`), starting with the values of the call or
