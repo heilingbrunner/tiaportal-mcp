@@ -120,7 +120,7 @@ Read-only tools (71) are always available.
 | Multiuser                     | `GetMarkedObjects`, `CheckIsUpToDate`                                                                                                                                                                                                            |
 | Understand and read (comfort) | `GetPlcSummary`, `ResolveObjectPath`, `WhereUsed`, `FindInCode`, `GetBlockInterface`, `PreviewImport`, `OpenTiaProject`                                                                                                                          |
 | Whole PLC program             | `ExportPlcProgram` (format per object type from `tia.json`, see below), `GetExportFormats`                                                                                                                                                       |
-| Git-like connect and pull     | `TiaInit`, `TiaConnect`, `TiaPull`, `TiaPullBlocks`, `TiaPullTypes`, `TiaPullTagTables`, `TiaPullBlock`, `TiaPullType`, `TiaPullTagTable`, `TiaPullWatchTables`, `TiaPullWatchTable`, `TiaPullForceTable` (see "`tia` porcelain commands" below) |
+| Git-like connect and pull     | `TiaInit`, `TiaConnect`, `TiaPull`, `TiaPullBlocks`, `TiaPullTypes`, `TiaPullTagTables`, `TiaPullBlock`, `TiaPullType`, `TiaPullTagTable`, `TiaPullWatchTables`, `TiaPullWatchTable`, `TiaPullForceTable`, `TiaPullSoftwareUnits`, `TiaPullSoftwareUnit` (see "`tia` porcelain commands" below) |
 
 Write tools (40) require `--allow-write`.
 
@@ -343,6 +343,8 @@ Type the command in the chat, e.g. `tia pull blocks ".+HMI"`, or pick the tool o
 | `tia pull watchtables [rx]`  | `TiaPullWatchTables` | `ExportWatchTables`, optionally by regex                                    |
 | `tia pull watchtable <path>` | `TiaPullWatchTable`  | `ExportWatchTable`, exactly one watch table by its path                     |
 | `tia pull forcetable <path>` | `TiaPullForceTable`  | `ExportForceTable`, the force table of the PLC                              |
+| `tia pull softwareunits [rx]` | `TiaPullSoftwareUnits` | `ExportPlcSoftwareUnits`, the blocks and types of all units, optionally by unit-name regex |
+| `tia pull softwareunit <name>` | `TiaPullSoftwareUnit` | `ExportPlcSoftwareUnit`, exactly one software unit by its name |
 | `tia push`                   | `TiaPush`            | `ImportPlcProgramChanges` with `dryRun=false`                               |
 | `tia push preview`           | `TiaPushPreview`     | `ImportPlcProgramChanges` with `dryRun=true`                                |
 | `tia pull hardware`          | `TiaPullHardware`    | `ExportHardware` (device of the PLC as `Hardware/<device>.aml`)             |

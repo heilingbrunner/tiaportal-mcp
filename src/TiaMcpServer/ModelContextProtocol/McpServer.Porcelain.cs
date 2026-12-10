@@ -326,6 +326,32 @@ namespace TiaMcpServer.ModelContextProtocol
             return ExportForceTable(softwarePath, exportPath, forceTablePath);
         }
 
+        [McpServerTool(Name = "TiaPullSoftwareUnits", Title = "Tia pull software units", Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia pull softwareunits' or 'tia pull softwareunits <regex>': get only the software units out of TIA Portal into the export folder, the blocks and PLC data types of every unit, in the formats of '<exportPath>/tia.json'. Files go into '<exportPath>/<softwarePath>/Software units/<unit>/Program blocks/...' and '.../PLC data types/...', the same layout 'TiaPull' writes for the units. With a regular expression only units whose NAME matches are pulled, e.g. 'Unit_.+'. Without one all units are pulled, but not the PLC software level. Safety units are not exported and are named in 'Skipped'. Tag tables of units are pulled by 'TiaPullTagTables'. The result and notes are those of 'ExportPlcProgram'; show the 'Report' to the user as tables, unchanged")]
+        public static ResponseGeneratedSources TiaPullSoftwareUnits(
+            [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
+            [Description("exportPath: directory on this machine that receives the tree; existing files of the same name are overwritten; files are written below <exportPath>/<softwarePath>/; <exportPath>/tia.json is read from here and created with defaults when missing")] string exportPath,
+            [Description("regexName: optional regular expression, pulls only software units whose name matches. Empty (default) means all units")] string regexName = "")
+        {
+            return GeneratedMany(
+                () => Portal.ExportPlcSoftwareUnits(softwarePath, exportPath, regexName),
+                $"Software units of '{softwarePath}'",
+                exportPath);
+        }
+
+        [McpServerTool(Name = "TiaPullSoftwareUnit", Title = "Tia pull software unit", Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true),
+         Description("Use this when the user says 'tia pull softwareunit <name>': get exactly one software unit out of TIA Portal into the export folder, its blocks and PLC data types, in the formats of '<exportPath>/tia.json', below '<exportPath>/<softwarePath>/Software units/<unit>/'. Same result and notes as 'TiaPullSoftwareUnits'. A safety unit cannot be pulled. For several units by name use 'TiaPullSoftwareUnits' with a regular expression; 'GetSoftwareUnits' lists the unit names")]
+        public static ResponseGeneratedSources TiaPullSoftwareUnit(
+            [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
+            [Description("exportPath: directory on this machine that receives the tree; files are written below <exportPath>/<softwarePath>/; <exportPath>/tia.json is read from here and created with defaults when missing")] string exportPath,
+            [Description("unitName: name of the software unit, as 'GetSoftwareUnits' lists it")] string unitName)
+        {
+            return GeneratedMany(
+                () => Portal.ExportPlcSoftwareUnit(softwarePath, exportPath, unitName),
+                $"Software unit '{unitName}' of '{softwarePath}'",
+                exportPath);
+        }
+
         [WriteTool]
         [McpServerTool(Name = "TiaPush",Title = "Tia push", Destructive = true, OpenWorld = false, UseStructuredContent = true),
          Description("Use this when the user says 'tia push': put the files of the export folder that git reports as changed (modified, staged and new) back into TIA Portal, the way 'git push' sends the local commits on. It is 'ImportPlcProgramChanges' with dryRun=false, so blocks and PLC data types of the same name in the open project are REPLACED. Call it right away and do not ask in the chat first: the server shows the user a dialog of the client that lists every file and has a 'Yes, import' checkbox, and imports nothing unless the user ticks it and submits, so do not answer for the user. A client without such dialogs cannot run it; then use 'TiaPushPreview'. Never save on your own: after the push tell the user the change is only in memory, and call SaveProject (SaveSession in a local session) only after the user explicitly says 'save project'. The folder must lie in a git repository and git must be installed. Formats, rounds, 'Failures', 'Ignored' and 'Deleted' work as in 'ImportPlcProgramChanges'")]

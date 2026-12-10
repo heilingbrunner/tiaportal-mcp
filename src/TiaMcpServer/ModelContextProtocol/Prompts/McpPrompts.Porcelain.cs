@@ -207,6 +207,38 @@ Use the TiaPullForceTable tool with these parameters:
 - forceTablePath: {forceTablePath}";
         }
 
+        [McpServerPrompt(Name = "TiaPullSoftwareUnits"), Description("Pull the software units, all or by regular expression on the unit name, into the export folder")]
+        public static string TiaPullSoftwareUnits(string softwarePath, string exportPath, string regexName = "")
+        {
+            return $@"Pull the software units of one PLC software out of TIA Portal into the export folder, like 'tia pull softwareunits <regex>'. The blocks and PLC data types of every unit are written in the formats of <exportPath>/tia.json into <exportPath>/<softwarePath>/Software units/<unit>/Program blocks/... and .../PLC data types/..., the layout TiaPull writes for the units. The PLC software level is not pulled. Safety units are not exported and are named in 'Skipped'. Tag tables of units are pulled by TiaPullTagTables.
+
+Common parameter values:
+- softwarePath: e.g. 'PLC_1' for hardware PLC
+- exportPath: '${{workspacefolder}}/export/Program' is a good default
+- regexName: empty for all units, or e.g. 'Unit_.+' to pull only units whose NAME matches
+
+Use the TiaPullSoftwareUnits tool with these parameters:
+- softwarePath: {softwarePath}
+- exportPath: {exportPath}
+- regexName: {regexName}";
+        }
+
+        [McpServerPrompt(Name = "TiaPullSoftwareUnit"), Description("Pull exactly one software unit from TIA Portal into the export folder")]
+        public static string TiaPullSoftwareUnit(string softwarePath, string exportPath, string unitName)
+        {
+            return $@"Pull exactly one software unit of one PLC software out of TIA Portal into the export folder, like 'tia pull softwareunit <name>'. Its blocks and PLC data types are written in the formats of <exportPath>/tia.json below <exportPath>/<softwarePath>/Software units/<unit>/. A safety unit cannot be pulled. For several units by name use TiaPullSoftwareUnits with a regular expression.
+
+Common parameter values:
+- softwarePath: e.g. 'PLC_1' for hardware PLC
+- exportPath: '${{workspacefolder}}/export/Program' is a good default
+- unitName: name of the software unit; call GetSoftwareUnits to find it
+
+Use the TiaPullSoftwareUnit tool with these parameters:
+- softwarePath: {softwarePath}
+- exportPath: {exportPath}
+- unitName: {unitName}";
+        }
+
         [McpServerPrompt(Name = "TiaPush"),Description("Push the files git reports as changed back into TIA Portal")]
         public static string TiaPush(string softwarePath, string exportPath, string regexName = "", string keepOnError = "false")
         {
