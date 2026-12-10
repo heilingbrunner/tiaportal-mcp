@@ -139,7 +139,7 @@ Write tools (40) require `--allow-write`.
 | Multiuser             | `CommitChanges` (commits the local session to the server and closes the session)                                                 |
 
 `GetSoftwareTree` accepts a `sections` argument - any comma separated subset of
-`blocks,types,tags,watch,sources`, default `all` - to keep the output small on a large PLC.
+`blocks,types,tags,watch,sources,units`, default `all` - to keep the output small on a large PLC.
 `GetCrossReferences` accepts `maxDepth` (1-3, default 1) for the same reason.
 
 Paths used by these tools are **root-relative**: `1_Tests/FC_Block_1`, not

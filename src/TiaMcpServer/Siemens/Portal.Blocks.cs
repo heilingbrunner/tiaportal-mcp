@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.Hmi;
@@ -115,6 +115,15 @@ namespace TiaMcpServer.Siemens
                     {
                         GetBlocksRecursive(group, list, regexName);
                     }
+
+                    // The blocks of the software units follow; GetBlockPath prefixes their paths.
+                    foreach (var unit in GetProgramUnits(plcSoftware))
+                    {
+                        if (unit.BlockGroup != null)
+                        {
+                            GetBlocksRecursive(unit.BlockGroup, list, regexName);
+                        }
+                    }
                 }
             }
             catch (Exception)
@@ -172,13 +181,7 @@ namespace TiaMcpServer.Siemens
 
                 if (keepStructure)
                 {
-                    var groupPath = "";
-                    if (block.Parent is PlcBlockGroup parentGroup)
-                    {
-                        groupPath = GetPlcBlockGroupPath(parentGroup);
-                    }
-
-                    exportPath = Path.Combine(exportPath, groupPath.Replace('/', '\\'), $"{FileNames.Safe(block.Name)}.xml");
+                    exportPath = Path.Combine(BlockSourceDirectory(block, exportPath, keepStructure: true), $"{FileNames.Safe(block.Name)}.xml");
                 }
                 else
                 {

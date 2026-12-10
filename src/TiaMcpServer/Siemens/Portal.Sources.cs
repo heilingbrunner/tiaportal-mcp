@@ -376,7 +376,7 @@ namespace TiaMcpServer.Siemens
                     RequireGeneratable(block.IsConsistent, block.IsKnowHowProtected, "Block", block.Name);
 
                     return Generate(
-                        group,
+                        UnitOfBlock(block)?.ExternalSourceGroup ?? group,
                         block,
                         block.Name,
                         blockPath,
@@ -409,7 +409,7 @@ namespace TiaMcpServer.Siemens
                     RequireGeneratable(type.IsConsistent, type.IsKnowHowProtected, "PLC data type", type.Name);
 
                     return Generate(
-                        group,
+                        UnitOfType(type)?.ExternalSourceGroup ?? group,
                         type,
                         type.Name,
                         typePath,
@@ -454,7 +454,7 @@ namespace TiaMcpServer.Siemens
                     "block",
                     blockPath,
                     () => Generate(
-                        group,
+                        UnitOfBlock(block)?.ExternalSourceGroup ?? group,
                         block,
                         block.Name,
                         blockPath,
@@ -487,7 +487,7 @@ namespace TiaMcpServer.Siemens
                     "type",
                     typePath,
                     () => Generate(
-                        group,
+                        UnitOfType(type)?.ExternalSourceGroup ?? group,
                         type,
                         type.Name,
                         typePath,
@@ -618,10 +618,11 @@ namespace TiaMcpServer.Siemens
             }
 
             var groupPath = GetPlcBlockGroupPath(parentGroup);
+            var root = UnitExportDirectory(UnitOfBlock(block), exportPath);
 
             return string.IsNullOrEmpty(groupPath)
-                ? exportPath
-                : Path.Combine(exportPath, groupPath.Replace('/', '\\'));
+                ? root
+                : Path.Combine(root, groupPath.Replace('/', '\\'));
         }
 
         /// <summary>Flat, or the project tree below the 'PLC data types' system folder.</summary>
@@ -633,10 +634,11 @@ namespace TiaMcpServer.Siemens
             }
 
             var groupPath = GetPlcTypeGroupPath(parentGroup);
+            var root = UnitExportDirectory(UnitOfType(type), exportPath);
 
             return string.IsNullOrEmpty(groupPath)
-                ? exportPath
-                : Path.Combine(exportPath, groupPath.Replace('/', '\\'));
+                ? root
+                : Path.Combine(root, groupPath.Replace('/', '\\'));
         }
 
         #endregion
@@ -689,7 +691,9 @@ namespace TiaMcpServer.Siemens
             // A fresh name every time, unrelated to the file's own name, so this can never
             // collide with an external source the caller already has in the project.
             var scratchName = $"_ImportSources_{Guid.NewGuid():N}";
-            var source = CreateExternalSourceFromFile(softwarePath, string.Empty, scratchName, file);
+            // The scratch source goes into the source group of the unit the objects are meant for.
+            var sourceGroupPath = TrySplitUnitPath(groupPath, out var unitName, out _) ? UnitPathPrefix(unitName) : string.Empty;
+            var source = CreateExternalSourceFromFile(softwarePath, sourceGroupPath, scratchName, file);
 
             try
             {
@@ -821,11 +825,15 @@ namespace TiaMcpServer.Siemens
             return Operation.Run(_logger, nameof(GetExternalSourceGroupByPath), PortalErrorCode.NotFound,
                 () =>
                 {
-                    var root = GetPlcSoftwareOrThrow(softwarePath).ExternalSourceGroup;
+                    var software = GetPlcSoftwareOrThrow(softwarePath);
+
+                    // A path may start with 'Software units/<unit>', which switches to that unit's sources.
+                    var scope = SplitUnitScope(software, groupPath);
+                    var root = scope.IsUnit ? scope.Unit?.ExternalSourceGroup : software.ExternalSourceGroup;
 
                     return root == null
                         ? null
-                        : WalkGroups<PlcExternalSourceGroup>(root, groupPath, g => g.Groups, g => g.Name);
+                        : WalkGroups<PlcExternalSourceGroup>(root, scope.Remainder, g => g.Groups, g => g.Name);
                 },
                 ("softwarePath", softwarePath), ("groupPath", groupPath));
         }
@@ -847,7 +855,9 @@ namespace TiaMcpServer.Siemens
                     g => g is PlcExternalSourceSystemGroup,
                     includeSystemRoot: false);
 
-                return string.IsNullOrEmpty(groupPath) ? source.Name : $"{groupPath}/{source.Name}";
+                var unitPrefix = UnitPrefixOf<PlcExternalSourceGroup>(group, g => g.Parent as PlcExternalSourceGroup, g => g is PlcExternalSourceSystemGroup);
+
+                return JoinPath(unitPrefix, groupPath, source.Name);
             }
 
             return source.Name;

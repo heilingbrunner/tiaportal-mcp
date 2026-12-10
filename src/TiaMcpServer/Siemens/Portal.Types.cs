@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.Hmi;
@@ -112,6 +112,15 @@ namespace TiaMcpServer.Siemens
                     {
                         GetTypesRecursive(group, list, regexName);
                     }
+
+                    // The types of the software units follow; GetTypePath prefixes their paths.
+                    foreach (var unit in GetProgramUnits(plcSoftware))
+                    {
+                        if (unit.TypeGroup != null)
+                        {
+                            GetTypesRecursive(unit.TypeGroup, list, regexName);
+                        }
+                    }
                 }
             }
             catch (Exception)
@@ -150,13 +159,7 @@ namespace TiaMcpServer.Siemens
 
                 if (keepStructure)
                 {
-                    var groupPath = "";
-                    if (type.Parent is PlcTypeGroup parentGroup)
-                    {
-                        groupPath = GetPlcTypeGroupPath(parentGroup);
-                    }
-
-                    exportPath = Path.Combine(exportPath, groupPath.Replace('/', '\\'), $"{FileNames.Safe(type.Name)}.xml");
+                    exportPath = Path.Combine(TypeSourceDirectory(type, exportPath, keepStructure: true), $"{FileNames.Safe(type.Name)}.xml");
                 }
                 else
                 {

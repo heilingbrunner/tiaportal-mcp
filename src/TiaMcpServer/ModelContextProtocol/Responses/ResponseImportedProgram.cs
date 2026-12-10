@@ -32,6 +32,9 @@ namespace TiaMcpServer.ModelContextProtocol
         /// <summary>Files that look like part of the tree but are not imported, with the reason.</summary>
         public IEnumerable<string>? Ignored { get; set; }
 
+        /// <summary>Software units of the folder that the project does not have yet: a real import creates them, a dry run only lists them.</summary>
+        public IEnumerable<string>? NewUnits { get; set; }
+
         /// <summary>How many passes over the pending files were made; more than 1 means some objects waited for others.</summary>
         public int? Rounds { get; set; }
 

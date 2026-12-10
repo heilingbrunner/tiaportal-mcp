@@ -16,7 +16,7 @@ What you get: every object in the format TIA Portal is configured for (Version c
 - SIMATIC SD documents (.s7dcl and .s7res), SimaticML (.xml) or an external source file (.scl, .awl, .db, .udt), per object type
 - The formats are read from <exportPath>/tia.json because Openness cannot read them. A missing file is created with the defaults TIA Portal offers for a new workspace; the response then has a note asking the user to check the file, so tell the user. An entry missing for an object type fails the export before anything is written. Call GetExportFormats to see the formats
 - Blocks of a language without a setting, blocks that cannot be written in the configured format, inconsistent and know-how protected objects are listed in 'Skipped'; read those with GetXmlBlock
-- Files are written below <exportPath>/<softwarePath>/Program blocks/... and <exportPath>/<softwarePath>/PLC data types/..., mirroring the project groups. OverwritePlcProgram reads the folder back, ImportPlcProgramChanges only the files git reports as changed
+- Files are written below <exportPath>/<softwarePath>/Program blocks/... and <exportPath>/<softwarePath>/PLC data types/..., mirroring the project groups. Software units are written below <exportPath>/<softwarePath>/Software units/<unit>/Program blocks/... and .../PLC data types/...; safety units are not exported. OverwritePlcProgram reads the folder back, ImportPlcProgramChanges only the files git reports as changed
 
 Common parameter values:
 - softwarePath: normally something like 'PLC_1' for hardware PLC, 'PC-System_1/Software PLC_1' for PC based PLC; in a slash command write a value with spaces in double quotes, e.g. ""PC-System_1/Software PLC_1""
@@ -202,6 +202,7 @@ Blocks and PLC data types of the same name in the open project are REPLACED by t
 
 What happens:
 - .udt files become PLC data types; .db, .awl and .scl files are compiled as sources; .xml files below the 'Program blocks' folder are imported as blocks (LAD); .s7dcl files (SIMATIC SD documents, with their .s7res) below the 'Program blocks' or 'PLC data types' folder are imported as blocks or PLC data types
+- Files below Software units/<unit>/Program blocks or .../PLC data types go into that software unit; a unit the project lacks is created by a real import and listed in NewUnits
 - Each file goes into the block or PLC data type group its folder path implies; the group must already exist (create it with CreateBlockGroup or CreateTypeGroup), otherwise that file fails
 - Files are imported in rounds: an object that needs another one (a LAD block calling an SCL block, an instance data block) is retried until nothing more can be imported; the response shows 'Rounds' and lists what never succeeded in 'Failures'
 - Other files, and .xml files outside the 'Program blocks' folder, are listed in 'Ignored'

@@ -55,10 +55,14 @@ namespace TiaMcpServer.Siemens
         /// <param name="regexName">Only objects whose name matches; empty means all. Applies to blocks and types alike.</param>
         public GeneratedSourcesResult ExportPlcProgram(string softwarePath, string exportPath, bool blocks = true, bool types = true, string regexName = "")
         {
-            return ExportProgramObjects(
+            var result = ExportProgramObjects(
                 nameof(ExportPlcProgram), softwarePath, exportPath, regexName,
                 () => blocks ? GetBlocks(softwarePath, regexName) : new List<PlcBlock>(),
                 () => types ? GetTypes(softwarePath, regexName) : null);
+
+            NoteSafetyUnits(result, softwarePath);
+
+            return result;
         }
 
         /// <summary>
@@ -210,7 +214,7 @@ namespace TiaMcpServer.Siemens
                 table => GetTagTablePath(table),
                 table => table.Name,
                 tablePath => ExportTagTable(softwarePath, tablePath, exportPath, keepStructure: true),
-                table => GetTagTablePath(table, includeSystemRoot: true).Replace('/', '\\') + PlcProgram.XmlExtension);
+                table => TagTableExportFile(table));
         }
 
         /// <summary>
@@ -229,7 +233,7 @@ namespace TiaMcpServer.Siemens
                 table => GetTagTablePath(table),
                 table => table.Name,
                 path => ExportTagTable(softwarePath, path, exportPath, keepStructure: true),
-                table => GetTagTablePath(table, includeSystemRoot: true).Replace('/', '\\') + PlcProgram.XmlExtension);
+                table => TagTableExportFile(table));
         }
 
         /// <summary>
@@ -778,7 +782,25 @@ namespace TiaMcpServer.Siemens
 
                 var directory = RelativeDirectory(importPath, file);
                 var display = directory.Length == 0 ? Path.GetFileName(file) : directory + "/" + Path.GetFileName(file);
-                var plan = PlcProgram.ClassifyFile(directory, Path.GetExtension(file), blockRoot, typeRoot, Path.GetFileName(file));
+
+                // 'Software units/<unit>/Program blocks/...' is the same layout one level down.
+                var unitName = string.Empty;
+                var scopedDirectory = directory;
+
+                if (TrySplitUnitPath(directory, out var unitFolder, out var unitRest))
+                {
+                    if (unitFolder.Length == 0)
+                    {
+                        result.Ignored.Add($"{display}: a file directly in the '{UnitFolderName}' folder belongs to no software unit");
+
+                        continue;
+                    }
+
+                    unitName = unitFolder;
+                    scopedDirectory = unitRest;
+                }
+
+                var plan = PlcProgram.ClassifyFile(scopedDirectory, Path.GetExtension(file), blockRoot, typeRoot, Path.GetFileName(file));
 
                 if (plan.Kind == ProgramFileKind.Ignored)
                 {
@@ -816,7 +838,12 @@ namespace TiaMcpServer.Siemens
                 }
 
                 var isType = plan.Kind == ProgramFileKind.UdtSource || plan.Kind == ProgramFileKind.DocumentType;
-                var groupPath = StripSystemRootSegment(isType ? typeRoot : blockRoot, directory);
+                var groupPath = StripSystemRootSegment(isType ? typeRoot : blockRoot, scopedDirectory);
+
+                if (unitName.Length > 0)
+                {
+                    groupPath = JoinPath(UnitPathPrefix(unitName), groupPath);
+                }
 
                 work.Add(new ProgramFile(importFile, display, plan.Kind, groupPath));
             }
@@ -826,6 +853,12 @@ namespace TiaMcpServer.Siemens
                 .OrderBy(w => w.Kind)
                 .ThenBy(w => w.Display, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            // Software units that the tree has and the project lacks: a real run creates them, a
+            // preview only reports them (and so does the planned action of their objects: create).
+            var newUnits = MissingUnits(software, ordered.Select(w => w.GroupPath));
+
+            result.NewUnits.AddRange(newUnits);
 
             if (dryRun)
             {
@@ -841,6 +874,8 @@ namespace TiaMcpServer.Siemens
 
                 return result;
             }
+
+            CreateUnits(software, newUnits);
 
             var rounds = PlcProgram.RunRounds(ordered, file => result.Items.AddRange(ImportProgramFile(softwarePath, file, option)));
 
@@ -897,6 +932,12 @@ namespace TiaMcpServer.Siemens
         {
             try
             {
+                // A unit the project lacks has no objects yet: everything in it is created.
+                if (UnitIsMissing(softwarePath, groupPath))
+                {
+                    return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                }
+
                 var names = isType
                     ? GetPlcTypeGroupByPath(softwarePath, groupPath)?.Types.Select(t => t.Name)
                     : GetPlcBlockGroupByPath(softwarePath, groupPath)?.Blocks.Select(b => b.Name);
@@ -1065,6 +1106,9 @@ namespace TiaMcpServer.Siemens
 
         /// <summary>Files that look like part of the tree but are not imported, with the reason.</summary>
         public List<string> Ignored { get; set; } = new List<string>();
+
+        /// <summary>Software units of the tree that the project does not have: a real run creates them, a dry run only lists them.</summary>
+        public List<string> NewUnits { get; set; } = new List<string>();
 
         /// <summary>How many passes over the pending files were made.</summary>
         public int Rounds { get; set; }

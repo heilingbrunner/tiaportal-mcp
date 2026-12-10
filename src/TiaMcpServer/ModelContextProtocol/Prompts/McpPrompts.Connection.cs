@@ -117,7 +117,7 @@ The hierarchical tree will display:
 
 Common parameter values:
 - softwarePath: normally something like 'PLC_1' for hardware PLC, 'PC-System_1/Software PLC_1' for PC based PLC; in a slash command write a value with spaces in double quotes, e.g. ""PC-System_1/Software PLC_1""
-- sections: optional comma separated subset of 'blocks,types,tags,watch,sources' to keep the output small; leave empty for all
+- sections: optional comma separated subset of 'blocks,types,tags,watch,sources,units' to keep the output small; leave empty for all
 
 Use the GetSoftwareTree tool with these parameters:
 - softwarePath: {softwarePath}{OptionalParameter("sections", sections)}";

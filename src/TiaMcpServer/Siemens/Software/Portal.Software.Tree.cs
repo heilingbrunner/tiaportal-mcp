@@ -24,7 +24,7 @@ namespace TiaMcpServer.Siemens
         #region get software tree ...
 
         /// <param name="sections">
-        /// Comma separated subset of "blocks,types,tags,watch,sources", or "all" (the default).
+        /// Comma separated subset of "blocks,types,tags,watch,sources,units", or "all" (the default).
         /// Lets a client keep the output small on a large PLC.
         /// </param>
         public string GetSoftwareTree(string softwarePath, string sections = "all")
@@ -237,7 +237,7 @@ namespace TiaMcpServer.Siemens
 
         /// <summary>Section keys accepted by GetSoftwareTree's 'sections' parameter.</summary>
         internal static readonly string[] SoftwareTreeSectionKeys =
-            ["blocks", "types", "tags", "watch", "sources"];
+            ["blocks", "types", "tags", "watch", "sources", "units"];
 
         /// <summary>
         /// Parses the comma separated 'sections' argument. Empty, null or "all" selects
@@ -421,6 +421,45 @@ namespace TiaMcpServer.Siemens
             {
                 sections.Add(isLast =>
                     GetSoftwareTreeExternalSourceGroup(sb, sourceGroup, ancestorStates, "External source files", isLast));
+            }
+
+            if (selected.Contains("units"))
+            {
+                sections.AddRange(BuildUnitTreeSections(plcSoftware, sb, ancestorStates));
+            }
+
+            return sections;
+        }
+
+        /// <summary>
+        /// One block, type and tag table section per software unit, labelled with the path prefix
+        /// ('Software units/&lt;unit&gt;/Program blocks') that addresses its objects.
+        /// </summary>
+        private List<Action<bool>> BuildUnitTreeSections(PlcSoftware plcSoftware, StringBuilder sb, List<bool> ancestorStates)
+        {
+            var sections = new List<Action<bool>>();
+
+            foreach (var unit in GetUnits(plcSoftware))
+            {
+                var prefix = UnitPathPrefix(unit.Name);
+
+                var blockGroup = unit.BlockGroup;
+                if (blockGroup != null)
+                {
+                    sections.Add(isLast => GetSoftwareTreeBlockGroup(sb, blockGroup, ancestorStates, $"{prefix}/{blockGroup.Name}", isLast));
+                }
+
+                var typeGroup = unit.TypeGroup;
+                if (typeGroup != null)
+                {
+                    sections.Add(isLast => GetSoftwareTreeTypeGroup(sb, typeGroup, ancestorStates, $"{prefix}/{typeGroup.Name}", isLast));
+                }
+
+                var tagTableGroup = unit.TagTableGroup;
+                if (tagTableGroup != null)
+                {
+                    sections.Add(isLast => GetSoftwareTreeTagTableGroup(sb, tagTableGroup, ancestorStates, $"{prefix}/{tagTableGroup.Name}", isLast));
+                }
             }
 
             return sections;

@@ -1,6 +1,7 @@
 using Siemens.Engineering;
 using Siemens.Engineering.SW.ExternalSources;
 using Siemens.Engineering.SW.Tags;
+using Siemens.Engineering.SW.Units;
 using Siemens.Engineering.SW.WatchAndForceTables;
 using System;
 using System.Collections.Generic;
@@ -39,12 +40,16 @@ namespace TiaMcpServer.Siemens
             return Operation.Run(_logger, nameof(GetTagTableGroupByPath), PortalErrorCode.NotFound,
                 () =>
                 {
-                    var root = GetPlcSoftwareOrThrow(softwarePath).TagTableGroup;
+                    var software = GetPlcSoftwareOrThrow(softwarePath);
+
+                    // A path may start with 'Software units/<unit>', which switches to that unit's tag tables.
+                    var scope = SplitUnitScope(software, groupPath);
+                    var root = scope.IsUnit ? scope.Unit?.TagTableGroup : software.TagTableGroup;
 
                     return root == null
                         ? null
                         : WalkGroups<PlcTagTableGroup>(
-                            root, StripTagTableSystemRoot(root, groupPath), g => g.Groups, g => g.Name);
+                            root, StripTagTableSystemRoot(root, scope.Remainder), g => g.Groups, g => g.Name);
                 },
                 ("softwarePath", softwarePath), ("groupPath", groupPath));
         }
@@ -56,7 +61,11 @@ namespace TiaMcpServer.Siemens
         /// exports write, matching the block and type exports. False (the default) yields a path
         /// that round-trips back into GetTagTable and GetTagTableGroupByPath.
         /// </param>
-        public string GetTagTablePath(PlcTagTable table, bool includeSystemRoot = false)
+        /// <param name="includeUnit">
+        /// True (the default) prefixes 'Software units/&lt;unit&gt;' for a table in a software unit,
+        /// so the path round-trips; the export layout builds the unit folder itself and passes false.
+        /// </param>
+        public string GetTagTablePath(PlcTagTable table, bool includeSystemRoot = false, bool includeUnit = true)
         {
             if (table == null)
             {
@@ -72,10 +81,33 @@ namespace TiaMcpServer.Siemens
                     g => g is PlcTagTableSystemGroup,
                     includeSystemRoot);
 
-                return string.IsNullOrEmpty(groupPath) ? table.Name : $"{groupPath}/{table.Name}";
+                var unitPrefix = includeUnit
+                    ? UnitPrefixOf<PlcTagTableGroup>(parentGroup, g => g.Parent as PlcTagTableGroup, g => g is PlcTagTableSystemGroup)
+                    : string.Empty;
+
+                return JoinPath(unitPrefix, groupPath, table.Name);
             }
 
             return table.Name;
+        }
+
+        /// <summary>
+        /// Where ExportPlcTagTables and ExportTagTable (keepStructure) put a tag table below the
+        /// software folder: '[Software units/&lt;unit&gt;/]PLC tags/&lt;groups&gt;/&lt;table&gt;.xml'.
+        /// </summary>
+        private string TagTableExportFile(PlcTagTable table)
+        {
+            var path = GetTagTablePath(table, includeSystemRoot: true, includeUnit: false).Replace('/', '\\');
+
+            return Path.Combine(UnitExportDirectory(UnitOfTagTable(table), string.Empty), path + PlcProgram.XmlExtension);
+        }
+
+        /// <summary>The software unit a tag table lies in, or null for the PLC software level.</summary>
+        private static PlcUnitBase? UnitOfTagTable(PlcTagTable table)
+        {
+            return table.Parent is PlcTagTableGroup group
+                ? UnitOf<PlcTagTableGroup>(group, g => g.Parent as PlcTagTableGroup, g => g is PlcTagTableSystemGroup)
+                : null;
         }
 
         /// <summary>
@@ -113,12 +145,23 @@ namespace TiaMcpServer.Siemens
                 () =>
                 {
                     var list = new List<PlcTagTable>();
-                    var root = GetPlcSoftwareOrThrow(softwarePath).TagTableGroup;
+                    var software = GetPlcSoftwareOrThrow(softwarePath);
+                    var root = software.TagTableGroup;
 
                     if (root != null)
                     {
                         WalkRecursive<PlcTagTableGroup, PlcTagTable>(
                             root, list, g => g.TagTables, g => g.Groups, t => t.Name, regexName);
+                    }
+
+                    // The tag tables of the software units follow; GetTagTablePath prefixes their paths.
+                    foreach (var unit in GetProgramUnits(software))
+                    {
+                        if (unit.TagTableGroup != null)
+                        {
+                            WalkRecursive<PlcTagTableGroup, PlcTagTable>(
+                                unit.TagTableGroup, list, g => g.TagTables, g => g.Groups, t => t.Name, regexName);
+                        }
                     }
 
                     return list;
@@ -159,11 +202,11 @@ namespace TiaMcpServer.Siemens
                     exportPath = ResolveSoftwareRoot(exportPath, softwarePath);
 
                     // Always below the system group folder ('PLC tags'); keepStructure adds the table's groups.
-                    var pathWithRoot = GetTagTablePath(table, includeSystemRoot: true).Replace('/', '\\');
+                    var pathWithRoot = GetTagTablePath(table, includeSystemRoot: true, includeUnit: false).Replace('/', '\\');
                     var rootName = pathWithRoot.Split('\\')[0];
                     var target = keepStructure
-                        ? Path.Combine(exportPath, pathWithRoot + ".xml")
-                        : Path.Combine(exportPath, rootName, $"{table.Name}.xml");
+                        ? Path.Combine(exportPath, TagTableExportFile(table))
+                        : Path.Combine(exportPath, UnitExportDirectory(UnitOfTagTable(table), string.Empty), rootName, $"{table.Name}.xml");
 
                     var directory = Path.GetDirectoryName(target);
                     if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
