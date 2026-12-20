@@ -541,6 +541,10 @@ These are not gaps in this server - the underlying API offers no operation for t
   would mean rewriting the exported XML.
 - __No generic "create block".__ Only `CreateFB` and `CreateInstanceDB` exist; every other kind
   of block has to arrive through `OverwritePlcProgram` or `ImportPlcProgramChanges`.
+  For an empty SCL FB, pass `language: "SCL"` and `autoNumber: true`. The server generates a
+  temporary source in the target PLC or software unit and uses the unit's namespace preset.
+  Other languages use direct creation, which TIA Portal V21 may restrict to ProDiag.
+  For `CreateInstanceDB`, include the FB namespace in `instanceOfName` (for example `Line.Motor.FB_Drive`).
 - __Read-only objects.__ System constants cannot be created or changed, the force table cannot
   be created or deleted (the system owns one per PLC), the default tag table cannot be deleted,
   and the system groups (`Program blocks`, `PLC data types`, `PLC tags`, ...) cannot be renamed

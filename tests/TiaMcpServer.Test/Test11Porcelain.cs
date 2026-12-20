@@ -181,6 +181,9 @@ namespace TiaMcpServer.Test
             var result = new GeneratedSourcesResult();
             result.Files.Add(new GeneratedSource { Name = "FB_1", Format = ".scl", Language = "SCL" });
             result.Files.Add(new GeneratedSource { Name = "FC_1", Format = ".xml", Language = "LAD" });
+            result.Files.Add(new GeneratedSource { Name = "FB_2", Format = ".s7dcl", Language = "SCL" });
+            result.Files.Add(new GeneratedSource { Name = "Type_2", Format = ".s7dcl", Language = "UDT" });
+            result.Files.Add(new GeneratedSource { Name = "Type_3", Format = ".xml", Language = "UDT" });
             result.Files.Add(new GeneratedSource { Name = "Type_1", Format = ".udt", Language = "UDT" });
             result.Files.Add(new GeneratedSource { Name = "Table_1", Format = ".xml", Language = GeneratedSourcesResult.TagTableLanguage });
             result.Files.Add(new GeneratedSource { Name = "Table_2", Format = ".xml", Language = GeneratedSourcesResult.TagTableLanguage });
@@ -189,8 +192,8 @@ namespace TiaMcpServer.Test
             var written = result.Written;
 
             // Assert: tag table XML files must not inflate the block count
-            Assert.AreEqual(2, written["blocks"]);
-            Assert.AreEqual(1, written["types"]);
+            Assert.AreEqual(3, written["blocks"]);
+            Assert.AreEqual(3, written["types"]);
             Assert.AreEqual(2, written["tagTables"]);
         }
 

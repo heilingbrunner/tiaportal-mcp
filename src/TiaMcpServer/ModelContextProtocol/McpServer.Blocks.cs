@@ -281,12 +281,12 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [WriteTool]
         [McpServerTool(Name = "CreateFB", Title = "Create function block", Destructive = true, OpenWorld = false, UseStructuredContent = true),
-         Description("Create an empty function block. Openness has no generic create-block operation: FB and instance DB are the only kinds creatable without importing XML")]
+         Description("Create an empty function block. Specify SCL for automatic numbering via source generation. Other languages use direct creation, which TIA Portal V21 may restrict to ProDiag.")]
         public static ResponseCreated CreateFB(
             [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
             [Description("groupPath: root-relative block group that receives the FB; empty uses the Program blocks root")] string groupPath,
             [Description("name: name of the new function block, without a slash")] string name,
-            [Description("language: programming language such as LAD (default), FBD, STL, SCL or GRAPH")] string language = "LAD",
+            [Description("language: SCL for source generation, or a language supported by direct creation (default LAD)")] string language = "LAD",
             [Description("autoNumber: let TIA Portal assign the block number (default true)")] bool autoNumber = true,
             [Description("number: explicit block number, used only when autoNumber is false")] int number = 0)
         {
@@ -304,7 +304,7 @@ namespace TiaMcpServer.ModelContextProtocol
             [Description("softwarePath: defines the path in the project structure to the PLC software")] string softwarePath,
             [Description("groupPath: root-relative block group that receives the DB; empty uses the Program blocks root")] string groupPath,
             [Description("name: name of the new instance data block, without a slash")] string name,
-            [Description("instanceOfName: name of the function block this instance DB belongs to")] string instanceOfName,
+            [Description("instanceOfName: function block name including its namespace if present, e.g. Line.Motor.FB_Drive")] string instanceOfName,
             [Description("autoNumber: let TIA Portal assign the block number (default true)")] bool autoNumber = true,
             [Description("number: explicit block number, used only when autoNumber is false")] int number = 0)
         {

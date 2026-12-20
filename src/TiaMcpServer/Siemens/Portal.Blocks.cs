@@ -489,6 +489,16 @@ namespace TiaMcpServer.Siemens
                         ?? throw new PortalException(PortalErrorCode.NotFound,
                             $"Block group not found at '{groupPath}'.");
 
+                    if (parsedLanguage == ProgrammingLanguage.SCL)
+                    {
+                        if (!autoNumber)
+                        {
+                            throw new PortalException(PortalErrorCode.NotSupported, "SCL source generation requires automatic block numbering.");
+                        }
+
+                        return CreateSclFB(softwarePath, groupPath, group, name);
+                    }
+
                     return group.Blocks.CreateFB(name, autoNumber, number, parsedLanguage);
                 },
                 ("softwarePath", softwarePath), ("groupPath", groupPath), ("name", name), ("language", language));

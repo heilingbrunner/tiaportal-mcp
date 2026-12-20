@@ -445,7 +445,7 @@ namespace TiaMcpServer.Siemens
                 TagTableCount = tagTables.Count,
                 Blocks = includeContent ? blocks.Select(GetBlockPath).ToList() : new List<string>(),
                 Types = includeContent ? types.Select(GetTypePath).ToList() : new List<string>(),
-                TagTables = includeContent ? tagTables.Select(t => t.Name).ToList() : new List<string>(),
+                TagTables = includeContent ? tagTables.Select(t => GetTagTablePath(t)).ToList() : new List<string>(),
                 Relations = includeRelations ? DescribeRelations(unit) : new List<SoftwareUnitRelationInfo>()
             };
         }
@@ -490,7 +490,7 @@ namespace TiaMcpServer.Siemens
         /// <summary>Paths of the unit's PLC data types, usable as typePath; empty unless the content was asked for.</summary>
         public List<string> Types { get; set; } = new List<string>();
 
-        /// <summary>Names of the unit's tag tables; empty unless the content was asked for.</summary>
+        /// <summary>Paths of the unit's tag tables, usable as tagTablePath; empty unless the content was asked for.</summary>
         public List<string> TagTables { get; set; } = new List<string>();
 
         /// <summary>The relations to other units or objects; empty unless they were asked for.</summary>

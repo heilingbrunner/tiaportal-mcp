@@ -11,6 +11,7 @@ using Siemens.Engineering.SW.ExternalSources;
 // Siemens.Engineering namespace, so a fully qualified Siemens.Engineering.SW.Types.PlcType
 // does not resolve from inside this namespace.
 using Siemens.Engineering.SW.Types;
+using Siemens.Engineering.SW.Units;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -692,14 +693,20 @@ namespace TiaMcpServer.Siemens
             // collide with an external source the caller already has in the project.
             var scratchName = $"_ImportSources_{Guid.NewGuid():N}";
             // The scratch source goes into the source group of the unit the objects are meant for.
-            var sourceGroupPath = TrySplitUnitPath(groupPath, out var unitName, out _) ? UnitPathPrefix(unitName) : string.Empty;
+            var isUnit = TrySplitUnitPath(groupPath, out var unitName, out var rest);
+            var sourceGroupPath = isUnit ? UnitPathPrefix(unitName) : string.Empty;
             var source = CreateExternalSourceFromFile(softwarePath, sourceGroupPath, scratchName, file);
 
             try
             {
                 IList<IEngineeringObject> generated;
 
-                if (isType)
+                if (isUnit && rest.Length == 0)
+                {
+                    // The scratch source already belongs to this unit; its root is not a user group.
+                    generated = source.GenerateBlocksFromSource(option);
+                }
+                else if (isType)
                 {
                     var target = ResolveTypeUserGroupForGenerate(softwarePath, groupPath);
                     generated = target == null
@@ -742,6 +749,43 @@ namespace TiaMcpServer.Siemens
                     // exception that actually matters for a cleanup failure would be worse.
                     _logger?.LogWarning(ex, "Could not remove scratch external source for '{File}'", file);
                 }
+            }
+        }
+
+        private FB CreateSclFB(string softwarePath, string groupPath, PlcBlockGroup group, string name)
+        {
+            // Source generation replaces matching blocks. Generate under a unique name, then
+            // let TIA validate the requested name on rename, never as part of the SCL text.
+            var temporaryName = $"McpFB{Guid.NewGuid():N}";
+            using var scope = new SourceScope(_logger);
+            var file = Path.Combine(scope.Directory, temporaryName + ".scl");
+            var text = $"FUNCTION_BLOCK \"{temporaryName}\"\r\nVERSION : 0.1\r\nBEGIN\r\nEND_FUNCTION_BLOCK\r\n";
+            var unit = UnitOf<PlcBlockGroup>(group, g => g.Parent as PlcBlockGroup, g => g is PlcBlockSystemGroup);
+            if (unit is PlcSafetyUnit)
+            {
+                throw new PortalException(PortalErrorCode.NotSupported, "SCL generation is not supported in safety units.");
+            }
+
+            var namespacePreset = unit?.NamespacePreset;
+            if (!string.IsNullOrEmpty(namespacePreset))
+            {
+                text = $"NAMESPACE {namespacePreset}\r\n{text}END_NAMESPACE\r\n";
+            }
+
+            File.WriteAllText(file, text);
+            ImportOneSource(softwarePath, file, groupPath, GenerateBlockOption.None, isType: false);
+
+            var block = group.Blocks.Find(temporaryName) as FB
+                ?? throw new PortalException(PortalErrorCode.CreateFailed, $"Generated FB '{temporaryName}' not found in '{groupPath}'.");
+            try
+            {
+                block.Name = name;
+                return block;
+            }
+            catch (EngineeringException)
+            {
+                block.Delete();
+                throw;
             }
         }
 
@@ -1026,8 +1070,7 @@ namespace TiaMcpServer.Siemens
     /// <summary>What a whole-PLC source generation produced.</summary>
     public class GeneratedSourcesResult
     {
-        /// <summary>The extension that marks a file as coming from a PLC data type.</summary>
-        private const string TypeExtension = ".udt";
+        private const string TypeLanguage = "UDT";
 
         /// <summary>The 'Language' of a file that is a PLC tag table, so it is neither counted as a block nor as a type.</summary>
         public const string TagTableLanguage = "TagTable";
@@ -1060,8 +1103,8 @@ namespace TiaMcpServer.Siemens
             {
                 var written = new Dictionary<string, int>
                 {
-                    ["blocks"] = Files.Count(f => !TableLanguages.Contains(f.Language) && f.Format != TypeExtension),
-                    ["types"] = Files.Count(f => !TableLanguages.Contains(f.Language) && f.Format == TypeExtension)
+                    ["blocks"] = Files.Count(f => !TableLanguages.Contains(f.Language) && f.Language != TypeLanguage),
+                    ["types"] = Files.Count(f => f.Language == TypeLanguage)
                 };
 
                 // Only a table export has these areas, so the response of every other export is unchanged.

@@ -131,7 +131,7 @@ Common parameter values:
 - softwarePath: defines the path in the project structure to the PLC software
 - groupPath: root-relative block group that receives the FB; empty uses the Program blocks root
 - name: name of the new function block, without a slash
-- language: programming language such as LAD (default), FBD, STL, SCL or GRAPH
+- language: use SCL with automatic numbering for source generation. Other languages (default LAD) use direct creation, which TIA Portal V21 may restrict to ProDiag
 - autoNumber: let TIA Portal assign the block number (default true)
 - number: explicit block number, used only when autoNumber is false
 
@@ -153,7 +153,7 @@ Common parameter values:
 - softwarePath: defines the path in the project structure to the PLC software
 - groupPath: root-relative block group that receives the DB; empty uses the Program blocks root
 - name: name of the new instance data block, without a slash
-- instanceOfName: name of the function block this instance DB belongs to
+- instanceOfName: function block name including its namespace if present, e.g. Line.Motor.FB_Drive
 - autoNumber: let TIA Portal assign the block number (default true)
 - number: explicit block number, used only when autoNumber is false
 
